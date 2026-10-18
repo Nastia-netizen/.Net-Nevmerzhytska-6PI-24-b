@@ -1,10 +1,37 @@
 ﻿using System;
 using System.Collections.Generic;
 
+class NegativeWeightException : Exception
+{
+    public NegativeWeightException(string message) : base(message) { }
+}
+
 abstract class DeliveryMethod : IComparable<DeliveryMethod>
 {
-    public string Name { get; }
-    public double RatePerKg { get; }
+    private string _name = string.Empty;
+    private double _ratePerKg;
+
+    public string Name
+    {
+        get => _name;
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                throw new ArgumentException("Назва не може бути порожньою.");
+            _name = value;
+        }
+    }
+
+    public double RatePerKg
+    {
+        get => _ratePerKg;
+        set
+        {
+            if (value < 0)
+                throw new ArgumentException("Ставка за кг не може бути від'ємною.");
+            _ratePerKg = value;
+        }
+    }
 
     public double ReferenceCost => CalculateCost(1);
 
@@ -12,6 +39,14 @@ abstract class DeliveryMethod : IComparable<DeliveryMethod>
     {
         Name = name;
         RatePerKg = ratePerKg;
+    }
+
+    protected void ValidateWeight(double weightKg)
+    {
+        if (weightKg < 0)
+        {
+            throw new NegativeWeightException("Вага посилки не може бути від'ємною.");
+        }
     }
 
     public abstract double CalculateCost(double weightKg);
@@ -32,7 +67,7 @@ class StandardDelivery : DeliveryMethod
 
     public override double CalculateCost(double weightKg)
     {
-        WeightValidator.ValidateWeight(weightKg);
+        ValidateWeight(weightKg);
         return weightKg * RatePerKg;
     }
 }
@@ -51,7 +86,7 @@ class ExpressDelivery : DeliveryMethod
 
     public override double CalculateCost(double weightKg)
     {
-        WeightValidator.ValidateWeight(weightKg);
+        ValidateWeight(weightKg);
         return weightKg * RatePerKg * SpeedMultiplier + Surcharge;
     }
 
@@ -59,26 +94,13 @@ class ExpressDelivery : DeliveryMethod
         Console.WriteLine($"- {Name} [Експрес]: Ставка = {RatePerKg:F2} грн/кг, Множник = {SpeedMultiplier}, Надбавка = {Surcharge:F2} грн | Контрольна вартість (1 кг) = {ReferenceCost:F2} грн");
 }
 
-static class WeightValidator
-{
-    public static void ValidateWeight(double weightKg)
-    {
-        if (weightKg < 0)
-        {
-            throw new NegativeWeightException("Вага посилки не може бути від'ємною.");
-        }
-    }
-}
-
-class NegativeWeightException : Exception
-{
-    public NegativeWeightException(string message) : base(message) { }
-}
-
 class Program
 {
     static void Main()
     {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        Console.InputEncoding = System.Text.Encoding.UTF8;
+
         List<DeliveryMethod> methods = new()
         {
             new StandardDelivery("Укрпошта Стандарт", 15.0),
@@ -120,21 +142,28 @@ class Program
         int type = ReadInt("Тип: ", 1, 2);
 
         Console.Write("Введіть назву: ");
-        string name = Console.ReadLine() ?? "Невідомо";
+        string name = Console.ReadLine() ?? string.Empty;
 
         double rate = ReadDouble("Ставка за 1 кг (грн): ", 0);
 
-        if (type == 1)
+        try
         {
-            methods.Add(new StandardDelivery(name, rate));
-            Console.WriteLine("Стандартну доставку додано.");
+            if (type == 1)
+            {
+                methods.Add(new StandardDelivery(name, rate));
+                Console.WriteLine("Стандартну доставку додано.");
+            }
+            else
+            {
+                double multiplier = ReadDouble("Множник швидкості (наприклад, 1,5): ", 0);
+                double surcharge = ReadDouble("Фіксована надбавка (грн): ", 0);
+                methods.Add(new ExpressDelivery(name, rate, multiplier, surcharge));
+                Console.WriteLine("Експрес-доставку додано.");
+            }
         }
-        else
+        catch (ArgumentException ex)
         {
-            double multiplier = ReadDouble("Множник швидкості (наприклад, 1,5): ", 0);
-            double surcharge = ReadDouble("Фіксована надбавка (грн): ", 0);
-            methods.Add(new ExpressDelivery(name, rate, multiplier, surcharge));
-            Console.WriteLine("Експрес-доставку додано.");
+            Console.WriteLine($"\nПомилка: {ex.Message} Спробуйте ще раз.");
         }
 
         return true;
