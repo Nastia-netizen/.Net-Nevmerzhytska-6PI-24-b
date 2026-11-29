@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace PracticalWork3_Variant2
+namespace Program
 {
     public interface IPlayable
     {
@@ -141,13 +141,10 @@ namespace PracticalWork3_Variant2
 
             playlist.TrackStarted += OnTrackStartedConsoleLog;
 
-            playlist.TrackStarted += (sender, e) =>
-            {
-                string record = $"[{DateTime.Now:HH:mm:ss}] #{e.Position + 1} {e.Track}";
-                listeningHistory.Add(record);
-            };
+            playlist.TrackStarted += (_, e) =>
+                listeningHistory.Add($"[{DateTime.Now:HH:mm:ss}] #{e.Position + 1} {e.Track}");
 
-            playlist.TrackStarted += (sender, e) =>
+            playlist.TrackStarted += (_, e) =>
             {
                 string key = $"{e.Track.Artist} — {e.Track.Title}";
                 playCounts[key] = playCounts.GetValueOrDefault(key, 0) + 1;
@@ -173,23 +170,18 @@ namespace PracticalWork3_Variant2
                         isRunning = false;
                         Console.WriteLine("Роботу плеєра завершено.");
                         break;
-
                     case 2:
                         HandleAddTrack(playlist);
                         break;
-
                     case 3:
                         HandleShowPlaylist(playlist);
                         break;
-
                     case 4:
                         HandleNextTrack(playlist);
                         break;
-
                     case 5:
                         currentModeName = HandleChooseMode(playlist);
                         break;
-
                     case 6:
                         HandleShowHistory(listeningHistory, playCounts);
                         break;
@@ -225,7 +217,6 @@ namespace PracticalWork3_Variant2
 
             Console.WriteLine("\n--- Список треків ---");
             int index = 0;
-
             playlist.ForEach(song =>
             {
                 string marker = (index == playlist.CurrentIndex) ? "▶ " : "  ";
@@ -245,7 +236,6 @@ namespace PracticalWork3_Variant2
                 return;
             }
 
-            // Виклик Next() генерує подію TrackStarted, на яку реагують усі підписники
             playlist.Next();
         }
 
@@ -262,20 +252,17 @@ namespace PracticalWork3_Variant2
             switch (modeChoice)
             {
                 case 2:
-                    playlist.SetNextTrackRule((current, count) => current);
+                    playlist.SetNextTrackRule((current, _) => current);
                     Console.WriteLine("Встановлено режим: Повтор треку.");
                     return "Повтор треку";
-
                 case 3:
-                    playlist.SetNextTrackRule((current, count) => Random.Shared.Next(count));
+                    playlist.SetNextTrackRule((_, count) => Random.Shared.Next(count));
                     Console.WriteLine("Встановлено режим: Випадковий.");
                     return "Випадковий";
-
                 case 4:
                     playlist.SetNextTrackRule((current, count) => (current - 1 + count) % count);
                     Console.WriteLine("Встановлено режим: У зворотному порядку.");
                     return "У зворотному порядку";
-
                 default:
                     playlist.SetNextTrackRule(null);
                     Console.WriteLine("Встановлено режим: По порядку (за замовчуванням).");
@@ -286,6 +273,7 @@ namespace PracticalWork3_Variant2
         static void HandleShowHistory(List<string> history, Dictionary<string, int> playCounts)
         {
             Console.WriteLine("\n--- Історія прослуховування ---");
+
             if (history.Count == 0)
             {
                 Console.WriteLine("Історія ще порожня. Увімкніть відтворення (пункт 4).");
